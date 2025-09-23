@@ -1,125 +1,34 @@
-# Sistema Comex - API de Gerenciamento de Produtos e Categorias 🛒
+# Sistema Comex - API de Gerenciamento
 
-Sistema desenvolvido em **Spring Boot** para gerenciamento de produtos e categorias com **CRUD completo**, **validações**, **soft delete** e **auditoria**.
+API RESTful desenvolvida em **Spring Boot** para o sistema Comex. A aplicação implementa um CRUD completo para gerenciamento de Clientes, Produtos, Categorias e Usuários.
 
-## 🎯 Tarefas Implementadas
+## 🎯 Resumo das Tarefas Implementadas
 
-### ✅ **Tarefa 1: Endpoint POST /api/categorias**
+### 1. CRUD de Produtos e Categorias com Validações
+- **Implementação**: Foram criados os endpoints REST (`POST`, `GET`, `PUT`, `DELETE`, `PATCH`) para o gerenciamento completo de `Produto` e `Categoria`.
+- **Soft Delete**: A exclusão de registros é feita de forma lógica (`ativo = false`), preservando o histórico de dados.
 
-**Implementação:**
-- Endpoint: `POST /api/categorias`
-- Validações: Nome mínimo 2 caracteres
-- Status padrão: ATIVA (boolean `ativo = true`)
+### 2. Persistência de Dados com Spring Data JPA
+- **Implementação**: Foram criadas as interfaces `CategoriaRepository` e `ProdutoRepository` estendendo `JpaRepository`.
 
-**Exemplo de uso:**
-```json
-POST /api/categorias
-{
-  "nome": "Eletrônicos"
-}
-```
+### 3. Autenticação e Segurança com JWT
+- **Implementação**: A entidade `Usuario` foi criada para armazenar credenciais e associada ao `Cliente` através de um relacionamento `@OneToOne`.
 
-**Resposta:**
-```json
-{
-  "success": true,
-  "message": "Categoria criada com sucesso",
-  "data": {
-    "id": 1,
-    "nome": "Eletrônicos",
-    "ativo": true
-  }
-}
-```
+### 4. Simplificação de Código e Princípio da Responsabilidade Única (SRP)
+- **Implementação**: As classes `ProdutoService` e `CategoriaService` foram refatoradas.
+- **Padrão Mapper**: A conversão entre Entidades e DTOs foi mantida nas classes `Mapper`, isolando essa responsabilidade e seguindo o padrão estabelecido.
 
-### ✅ **Tarefa 2: Endpoint POST /api/produtos**
+## 🛠️ Tecnologias e Padrões
+- **Framework**: Spring Boot
+- **Persistência**: Spring Data JPA, Hibernate, PostgreSQL
+- **Segurança**: Spring Security (JWT)
+- **Migrations**: Flyway
+- **Documentação**: Swagger (Springdoc)
+- **Testes**: JUnit 5 & Mockito
+- **Padrões**: Padrão DTO, Padrão Mapper, Soft Delete, Auditoria JPA
 
-**Implementação:**
-- Endpoint: `POST /api/produtos`
-- Validações: Nome mínimo 2 caracteres, preço positivo, categoria válida
-- Descrição opcional, demais campos obrigatórios
-
-**Exemplo de uso:**
-```json
-POST /api/produtos
-{
-  "nome": "Smartphone",
-  "preco": 1500.00,
-  "descricao": "Smartphone Android",
-  "quantidadeEstoque": 10,
-  "categoriaId": 1
-}
-```
-
-### ✅ **Tarefa 3: CategoriaRepository com Spring Data JPA**
-
-**Implementação:**
-```java
-public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
-    
-    // Query Methods - Spring Data gera automaticamente
-    List<Categoria> findByAtivo(boolean ativo);
-    Page<Categoria> findByAtivo(boolean ativo, Pageable pageable);
-    Optional<Categoria> findByIdAndAtivo(Long id, boolean ativo);
-    boolean existsByNomeAndAtivo(String nome, boolean ativo);
-}
-```
-
-**Vantagens:**
-- ✅ **Query Methods**: Spring Data gera SQL automaticamente
-- ✅ **Paginação**: Suporte nativo com `Pageable`
-- ✅ **Type Safety**: Métodos tipados e seguros
-
-### ✅ **Tarefa 4: ProdutoRepository com Spring Data JPA**
-
-**Implementação:**
-```java
-public interface ProdutoRepository extends JpaRepository<Produto, Long> {
-    
-    // Query Methods automáticos
-    List<Produto> findByAtivo(boolean ativo);
-    Page<Produto> findByAtivo(boolean ativo, Pageable pageable);
-    Optional<Produto> findByIdAndAtivo(Long id, boolean ativo);
-}
-```
-
-## 🚀 Funcionalidades Extras
-
-- ✅ **CRUD Completo** - CREATE, READ, UPDATE, DELETE, REATIVAR
-- ✅ **Paginação** - Endpoints com suporte a paginação
-- ✅ **Padrão Mapper** - Conversões DTO ↔ Entity centralizadas
-- ✅ **Migrations Flyway** - Controle de versão do banco
-- ✅ **Auditoria JPA** - Campos createdAt/updatedAt automáticos
-- ✅ **Tratamento de Exceções** - GlobalExceptionHandler
-- ✅ **Testes Unitários** - JUnit 5 + Mockito
-- ✅ **Soft Delete** - Desativação com `ativo = false`
-- ✅ **Validações** - Bean Validation
-- ✅ **Logs Estruturados** - SLF4J
-- ✅ **Swagger** - Documentação automática da API
-
-## 🛠️ Tecnologias
-
-- **Spring Boot 3.5.5** + **Spring Data JPA** + **PostgreSQL**
-- **Flyway** + **Lombok** + **Swagger** + **JUnit 5** + **Mockito**
-
-## 🏃♂️ Como Executar
-
-1. **Configurar PostgreSQL:**
-   ```sql
-   CREATE DATABASE comex;
-   CREATE USER admin WITH PASSWORD 'admin';
-   ```
-
-2. **Executar:**
+## 🚀 Como Executar
+1. **Banco de Dados**: Crie um banco PostgreSQL chamado `comex` e configure o usuário e senha no arquivo `application.properties`.
+2. **Executar a Aplicação**:
    ```bash
    mvn spring-boot:run
-   ```
-
-3. **Acessar:**
-   - API: `http://localhost:8091/api`
-   - Swagger: `http://localhost:8091/swagger-ui/index.html`
-
-4. **Testes:**
-   ```bash
-   mvn test
-   ```
