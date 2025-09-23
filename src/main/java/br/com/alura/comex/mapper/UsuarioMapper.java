@@ -11,7 +11,6 @@ public class UsuarioMapper {
     public Usuario toEntity(UsuarioCreateDto dto) {
         Usuario usuario = new Usuario();
         usuario.setEmail(dto.getEmail());
-        // ATENÇÃO: Em um projeto real, a senha deve ser criptografada aqui!
         usuario.setSenha(dto.getSenha());
         return usuario;
     }

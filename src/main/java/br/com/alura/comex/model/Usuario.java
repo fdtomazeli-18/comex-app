@@ -57,8 +57,6 @@ public class Usuario implements UserDetails{
 
    @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        // Se você tivesse perfis (ROLES), eles seriam retornados aqui.
-        // Por enquanto, vamos retornar um perfil padrão para todo usuário.
         return List.of(new SimpleGrantedAuthority("ROLE_USER"));
     }
 
@@ -69,11 +67,9 @@ public class Usuario implements UserDetails{
 
     @Override
     public String getUsername() {
-        // O "username" para o Spring Security será o nosso email.
         return this.email;
     }
 
-    // Para simplificar, vamos deixar os métodos abaixo retornando true.
     @Override
     public boolean isAccountNonExpired() {
         return true;

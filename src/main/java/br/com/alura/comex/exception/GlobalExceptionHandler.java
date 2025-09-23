@@ -33,6 +33,4 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error(message));
     }
-
-    // Removido o handler genérico para não interferir com Swagger
 }

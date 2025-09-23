@@ -19,14 +19,14 @@ public class SwaggerConfig {
                         .version("1.0")
                         .description("Sistema de gerenciamento de produtos e clientes"))
                 
-                // 1. Esquema de segurança que a API usa (Bearer Token)
+                // 1. Esquema de segurança da API (Bearer Token)
                 .components(new Components()
                         .addSecuritySchemes("bearer-key", new SecurityScheme()
                                 .type(SecurityScheme.Type.HTTP)
                                 .scheme("bearer")
                                 .bearerFormat("JWT")))
                 
-                // 2. Adicionamos a necessidade de segurança em todos os endpoints
+                // 2. segurança em todos os endpoints
                 .addSecurityItem(new SecurityRequirement().addList("bearer-key"));
     }
 }

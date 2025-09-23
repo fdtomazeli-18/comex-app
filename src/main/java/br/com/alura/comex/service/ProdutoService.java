@@ -10,11 +10,11 @@ import lombok.extern.slf4j.Slf4j;
 import br.com.alura.comex.repository.CategoriaRepository;
 import br.com.alura.comex.repository.ProdutoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 @Slf4j
 @Service
@@ -30,13 +30,9 @@ public class ProdutoService {
     private ProdutoMapper produtoMapper;
 
     public ProdutoResponseDto criar(ProdutoCreateDto dto) {
-        log.info("Criando produto: {} para categoria ID: {}", dto.getNome(), dto.getCategoriaId());
+        log.info("Iniciando processo de criação do produto: {}", dto.getNome());
         
-        Categoria categoria = categoriaRepository.findByIdAndAtivo(dto.getCategoriaId(), true)
-                .orElseThrow(() -> {
-                    log.warn("Categoria não encontrada ou inativa com ID: {}", dto.getCategoriaId());
-                    return new EntidadeNaoEncontradaException("Categoria não encontrada ou inativa com ID: " + dto.getCategoriaId());
-                });
+        Categoria categoria = buscarCategoriaAtivaPorId(dto.getCategoriaId());
         
         Produto produto = produtoMapper.toEntity(dto, categoria);
         Produto salvo = produtoRepository.save(produto);
@@ -45,7 +41,42 @@ public class ProdutoService {
         return produtoMapper.toResponseDto(salvo);
     }
 
+    public ProdutoResponseDto atualizar(Long id, ProdutoUpdateDto dto) {
+        log.info("Iniciando processo de atualização do produto ID: {}", id);
+        
+        Produto produto = buscarProdutoAtivoPorId(id);
+        Categoria categoria = buscarCategoriaAtivaPorId(dto.getCategoriaId());
+        
+        produtoMapper.updateEntity(produto, dto, categoria);
+        Produto salvo = produtoRepository.save(produto);
+        
+        log.info("Produto atualizado com sucesso. ID: {}", salvo.getId());
+        return produtoMapper.toResponseDto(salvo);
+    }
 
+    public void deletar(Long id) {
+        log.info("Iniciando soft delete do produto ID: {}", id);
+        
+        Produto produto = buscarProdutoAtivoPorId(id);
+        
+        produto.setAtivo(false);
+        produtoRepository.save(produto);
+        
+        log.info("Produto desativado com sucesso. ID: {}", id);
+    }
+    
+    public ProdutoResponseDto reativar(Long id) {
+        log.info("Iniciando reativação do produto ID: {}", id);
+        
+        Produto produto = produtoRepository.findById(id)
+                .orElseThrow(() -> new EntidadeNaoEncontradaException("Produto não encontrado para reativação com ID: " + id));
+        
+        produto.setAtivo(true);
+        Produto salvo = produtoRepository.save(produto);
+        
+        log.info("Produto reativado com sucesso. ID: {}", id);
+        return produtoMapper.toResponseDto(salvo);
+    }
 
     public List<ProdutoResponseDto> listarTodos() {
         log.info("Listando todos os produtos ativos");
@@ -56,11 +87,7 @@ public class ProdutoService {
 
     public ProdutoResponseDto buscarPorId(Long id) {
         log.info("Buscando produto por ID: {}", id);
-        Produto produto = produtoRepository.findByIdAndAtivo(id, true)
-                .orElseThrow(() -> {
-                    log.warn("Produto não encontrado com ID: {}", id);
-                    return new EntidadeNaoEncontradaException("Produto não encontrado com ID: " + id);
-                });
+        Produto produto = buscarProdutoAtivoPorId(id);
         return produtoMapper.toResponseDto(produto);
     }
     
@@ -69,58 +96,20 @@ public class ProdutoService {
         return produtoRepository.findByAtivo(true, pageable)
                 .map(produtoMapper::toResponseDto);
     }
-    
-    public ProdutoResponseDto atualizar(Long id, ProdutoUpdateDto dto) {
-        log.info("Atualizando produto ID: {} com nome: {}", id, dto.getNome());
-        
-        Produto produto = produtoRepository.findByIdAndAtivo(id, true)
+
+    private Produto buscarProdutoAtivoPorId(Long id) {
+        return produtoRepository.findByIdAndAtivo(id, true)
                 .orElseThrow(() -> {
-                    log.warn("Produto não encontrado para atualização com ID: {}", id);
+                    log.warn("Produto não encontrado ou inativo com ID: {}", id);
                     return new EntidadeNaoEncontradaException("Produto não encontrado com ID: " + id);
                 });
-        
-        Categoria categoria = categoriaRepository.findByIdAndAtivo(dto.getCategoriaId(), true)
-                .orElseThrow(() -> {
-                    log.warn("Categoria não encontrada ou inativa com ID: {}", dto.getCategoriaId());
-                    return new EntidadeNaoEncontradaException("Categoria não encontrada ou inativa com ID: " + dto.getCategoriaId());
-                });
-        
-        produtoMapper.updateEntity(produto, dto, categoria);
-        Produto salvo = produtoRepository.save(produto);
-        
-        log.info("Produto atualizado com sucesso. ID: {}", salvo.getId());
-        return produtoMapper.toResponseDto(salvo);
-    }
-    
-    public void deletar(Long id) {
-        log.info("Realizando soft delete do produto ID: {}", id);
-        
-        Produto produto = produtoRepository.findByIdAndAtivo(id, true)
-                .orElseThrow(() -> {
-                    log.warn("Produto não encontrado para deleção com ID: {}", id);
-                    return new EntidadeNaoEncontradaException("Produto não encontrado com ID: " + id);
-                });
-        
-        produto.setAtivo(false);
-        produtoRepository.save(produto);
-        
-        log.info("Produto desativado com sucesso. ID: {}", id);
-    }
-    
-    public ProdutoResponseDto reativar(Long id) {
-        log.info("Reativando produto ID: {}", id);
-        
-        Produto produto = produtoRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.warn("Produto não encontrado para reativação com ID: {}", id);
-                    return new EntidadeNaoEncontradaException("Produto não encontrado com ID: " + id);
-                });
-        
-        produto.setAtivo(true);
-        Produto salvo = produtoRepository.save(produto);
-        
-        log.info("Produto reativado com sucesso. ID: {}", id);
-        return produtoMapper.toResponseDto(salvo);
     }
 
+    private Categoria buscarCategoriaAtivaPorId(Long id) {
+        return categoriaRepository.findByIdAndAtivo(id, true)
+                .orElseThrow(() -> {
+                    log.warn("Categoria não encontrada ou inativa com ID: {}", id);
+                    return new EntidadeNaoEncontradaException("Categoria não encontrada ou inativa com ID: " + id);
+                });
+    }
 }

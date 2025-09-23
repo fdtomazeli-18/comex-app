@@ -9,7 +9,7 @@ public class ClienteResponseDto {
     private Long id;
     private String nome;
     private String cpf;
-    private String email; // Email do usuário associado
+    private String email; 
     private String telefone;
     private String cidade;
     private String estado;

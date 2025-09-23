@@ -10,11 +10,11 @@ import br.com.alura.comex.model.Categoria;
 import br.com.alura.comex.repository.CategoriaRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 @Slf4j
 @Service
@@ -27,17 +27,54 @@ public class CategoriaService {
     private CategoriaMapper categoriaMapper;
 
     public CategoriaResponseDto criar(CategoriaCreateDto dto) {
-        log.info("Criando categoria com nome: {}", dto.getNome());
+        log.info("Iniciando processo de criação da categoria com nome: {}", dto.getNome());
         
-        if (categoriaRepository.existsByNomeAndAtivo(dto.getNome(), true)) {
-            log.warn("Tentativa de criar categoria já existente: {}", dto.getNome());
-            throw new CategoriaJaExisteException("Categoria com nome '" + dto.getNome() + "' já existe");
-        }
+        validarNomeDuplicado(dto.getNome());
         
         Categoria categoria = categoriaMapper.toEntity(dto);
         Categoria salva = categoriaRepository.save(categoria);
         
         log.info("Categoria criada com sucesso. ID: {}", salva.getId());
+        return categoriaMapper.toResponseDto(salva);
+    }
+
+    public CategoriaResponseDto atualizar(Long id, CategoriaUpdateDto dto) {
+        log.info("Iniciando processo de atualização da categoria ID: {} com nome: {}", id, dto.getNome());
+        
+        Categoria categoria = buscarCategoriaAtivaPorId(id);
+        
+        if (!categoria.getNome().equalsIgnoreCase(dto.getNome())) {
+            validarNomeDuplicado(dto.getNome());
+        }
+        
+        categoriaMapper.updateEntity(categoria, dto);
+        Categoria salva = categoriaRepository.save(categoria);
+        
+        log.info("Categoria atualizada com sucesso. ID: {}", salva.getId());
+        return categoriaMapper.toResponseDto(salva);
+    }
+
+    public void deletar(Long id) {
+        log.info("Iniciando soft delete da categoria ID: {}", id);
+        
+        Categoria categoria = buscarCategoriaAtivaPorId(id);
+        
+        categoria.setAtivo(false);
+        categoriaRepository.save(categoria);
+        
+        log.info("Categoria desativada com sucesso. ID: {}", id);
+    }
+
+    public CategoriaResponseDto reativar(Long id) {
+        log.info("Iniciando reativação da categoria ID: {}", id);
+        
+        Categoria categoria = categoriaRepository.findById(id)
+                .orElseThrow(() -> new EntidadeNaoEncontradaException("Categoria não encontrada para reativação com ID: " + id));
+        
+        categoria.setAtivo(true);
+        Categoria salva = categoriaRepository.save(categoria);
+        
+        log.info("Categoria reativada com sucesso. ID: {}", salva.getId());
         return categoriaMapper.toResponseDto(salva);
     }
 
@@ -50,11 +87,7 @@ public class CategoriaService {
     
     public CategoriaResponseDto buscarPorId(Long id) {
         log.info("Buscando categoria por ID: {}", id);
-        Categoria categoria = categoriaRepository.findByIdAndAtivo(id, true)
-                .orElseThrow(() -> {
-                    log.warn("Categoria não encontrada com ID: {}", id);
-                    return new EntidadeNaoEncontradaException("Categoria não encontrada com ID: " + id);
-                });
+        Categoria categoria = buscarCategoriaAtivaPorId(id);
         return categoriaMapper.toResponseDto(categoria);
     }
     
@@ -63,59 +96,20 @@ public class CategoriaService {
         return categoriaRepository.findByAtivo(true, pageable)
                 .map(categoriaMapper::toResponseDto);
     }
+
     
-    public CategoriaResponseDto atualizar(Long id, CategoriaUpdateDto dto) {
-        log.info("Atualizando categoria ID: {} com nome: {}", id, dto.getNome());
-        
-        Categoria categoria = categoriaRepository.findByIdAndAtivo(id, true)
+    private Categoria buscarCategoriaAtivaPorId(Long id) {
+        return categoriaRepository.findByIdAndAtivo(id, true)
                 .orElseThrow(() -> {
-                    log.warn("Categoria não encontrada para atualização com ID: {}", id);
+                    log.warn("Categoria não encontrada ou inativa com ID: {}", id);
                     return new EntidadeNaoEncontradaException("Categoria não encontrada com ID: " + id);
                 });
-        
-        if (categoriaRepository.existsByNomeAndAtivo(dto.getNome(), true) && 
-            !categoria.getNome().equals(dto.getNome())) {
-            log.warn("Tentativa de atualizar para nome já existente: {}", dto.getNome());
-            throw new CategoriaJaExisteException("Categoria com nome '" + dto.getNome() + "' já existe");
+    }
+
+    private void validarNomeDuplicado(String nome) {
+        if (categoriaRepository.existsByNomeAndAtivo(nome, true)) {
+            log.warn("Tentativa de criar/atualizar categoria com nome já existente: {}", nome);
+            throw new CategoriaJaExisteException("Categoria com nome '" + nome + "' já existe");
         }
-        
-        categoriaMapper.updateEntity(categoria, dto);
-        Categoria salva = categoriaRepository.save(categoria);
-        
-        log.info("Categoria atualizada com sucesso. ID: {}", salva.getId());
-        return categoriaMapper.toResponseDto(salva);
     }
-    
-    public void deletar(Long id) {
-        log.info("Realizando soft delete da categoria ID: {}", id);
-        
-        Categoria categoria = categoriaRepository.findByIdAndAtivo(id, true)
-                .orElseThrow(() -> {
-                    log.warn("Categoria não encontrada para deleção com ID: {}", id);
-                    return new EntidadeNaoEncontradaException("Categoria não encontrada com ID: " + id);
-                });
-        
-        categoria.setAtivo(false);
-        categoriaRepository.save(categoria);
-        
-        log.info("Categoria desativada com sucesso. ID: {}", id);
-    }
-    
-    public CategoriaResponseDto reativar(Long id) {
-        log.info("Reativando categoria ID: {}", id);
-        
-        Categoria categoria = categoriaRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.warn("Categoria não encontrada para reativação com ID: {}", id);
-                    return new EntidadeNaoEncontradaException("Categoria não encontrada com ID: " + id);
-                });
-        
-        categoria.setAtivo(true);
-        Categoria salva = categoriaRepository.save(categoria);
-        
-        log.info("Categoria reativada com sucesso. ID: {}", id);
-        return categoriaMapper.toResponseDto(salva);
-    }
-
-
 }

@@ -15,7 +15,6 @@ public class AutenticacaoService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        // Agora o findByEmail retorna UserDetails, pois Usuario implementa a interface.
         UserDetails user = repository.findByEmail(email);
         if (user == null) {
             throw new UsernameNotFoundException("Dados inválidos!");
