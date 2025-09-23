@@ -3,7 +3,6 @@ package br.com.alura.comex.mapper;
 import br.com.alura.comex.dto.ClienteCreateDto;
 import br.com.alura.comex.dto.ClienteResponseDto;
 import br.com.alura.comex.model.Cliente;
-import br.com.alura.comex.model.Usuario;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -20,13 +19,6 @@ public class ClienteMapper {
         cliente.setEstado(dto.getEstado());
         cliente.setCep(dto.getCep());
         
-        // Cria e associa o usuário
-        Usuario usuario = new Usuario();
-        usuario.setEmail(dto.getEmail());
-        usuario.setSenha(dto.getSenha());
-        
-        cliente.setUsuario(usuario);
-
         return cliente;
     }
 

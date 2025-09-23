@@ -1,5 +1,6 @@
 package br.com.alura.comex.controller;
 
+import br.com.alura.comex.dto.AssociarUsuarioDto;
 import br.com.alura.comex.dto.ClienteCreateDto;
 import br.com.alura.comex.dto.ClienteResponseDto;
 import br.com.alura.comex.response.ApiResponse;
@@ -36,5 +37,11 @@ public class ClienteController {
     public ResponseEntity<ApiResponse<ClienteResponseDto>> buscarPorId(@PathVariable Long id) {
         ClienteResponseDto cliente = clienteService.buscarPorId(id);
         return ResponseEntity.ok(ApiResponse.success("Cliente encontrado", cliente));
+    }
+
+    @PostMapping("/{id}/associar-usuario")
+    public ResponseEntity<ApiResponse<ClienteResponseDto>> associarUsuario(@PathVariable Long id, @RequestBody @Valid AssociarUsuarioDto dto) {
+        ClienteResponseDto cliente = clienteService.associarUsuario(id, dto.getUsuarioId());
+        return ResponseEntity.ok(ApiResponse.success("Usuário associado ao cliente com sucesso", cliente));
     }
 }

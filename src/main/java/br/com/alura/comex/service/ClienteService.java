@@ -3,7 +3,6 @@ package br.com.alura.comex.service;
 import br.com.alura.comex.dto.ClienteCreateDto;
 import br.com.alura.comex.dto.ClienteResponseDto;
 import br.com.alura.comex.exception.EntidadeNaoEncontradaException;
-import br.com.alura.comex.exception.UsuarioJaExisteException; // Reutilizando a exceção
 import br.com.alura.comex.mapper.ClienteMapper;
 import br.com.alura.comex.model.Cliente;
 import br.com.alura.comex.repository.ClienteRepository;
@@ -23,17 +22,13 @@ public class ClienteService {
     private ClienteRepository clienteRepository;
 
     @Autowired
-    private UsuarioRepository usuarioRepository; // Para verificar se o email já existe
+    private UsuarioRepository usuarioRepository;
 
     @Autowired
     private ClienteMapper clienteMapper;
 
     public ClienteResponseDto criar(ClienteCreateDto dto) {
-        log.info("Iniciando cadastro de cliente para o email: {}", dto.getEmail());
-
-        if (usuarioRepository.existsByEmail(dto.getEmail())) {
-            throw new UsuarioJaExisteException("Já existe um usuário cadastrado com o email: " + dto.getEmail());
-        }
+        log.info("Iniciando cadastro de cliente para o CPF: {}", dto.getCpf());
 
         if (clienteRepository.existsByCpf(dto.getCpf())) {
             throw new RuntimeException("Já existe um cliente cadastrado com o CPF: " + dto.getCpf());
@@ -42,7 +37,7 @@ public class ClienteService {
         Cliente cliente = clienteMapper.toEntity(dto);
         Cliente clienteSalvo = clienteRepository.save(cliente);
 
-        log.info("Cliente e usuário associado criados com sucesso. ID do Cliente: {}", clienteSalvo.getId());
+        log.info("Cliente criado com sucesso. ID: {}", clienteSalvo.getId());
         return clienteMapper.toResponseDto(clienteSalvo);
     }
 
@@ -60,4 +55,27 @@ public class ClienteService {
         return clienteMapper.toResponseDto(cliente);
     }
 
+    public ClienteResponseDto associarUsuario(Long clienteId, Long usuarioId) {
+        log.info("Associando cliente ID {} ao usuário ID {}", clienteId, usuarioId);
+
+        Cliente cliente = clienteRepository.findById(clienteId)
+                .orElseThrow(() -> new EntidadeNaoEncontradaException("Cliente não encontrado com ID: " + clienteId));
+
+        if (cliente.getUsuario() != null) {
+            throw new RuntimeException("Este cliente já possui um usuário associado.");
+        }
+
+        var usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new EntidadeNaoEncontradaException("Usuário não encontrado com ID: " + usuarioId));
+
+        if (clienteRepository.existsByUsuarioId(usuarioId)) {
+            throw new RuntimeException("Este usuário já está associado a outro cliente.");
+        }
+        
+        cliente.setUsuario(usuario);
+        Cliente clienteSalvo = clienteRepository.save(cliente);
+
+        log.info("Associação realizada com sucesso.");
+        return clienteMapper.toResponseDto(clienteSalvo);
+    }
 }

@@ -1,7 +1,10 @@
 package br.com.alura.comex.config;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -14,6 +17,16 @@ public class SwaggerConfig {
                 .info(new Info()
                         .title("Comex API")
                         .version("1.0")
-                        .description("Sistema de gerenciamento de produtos e clientes"));
+                        .description("Sistema de gerenciamento de produtos e clientes"))
+                
+                // 1. Esquema de segurança que a API usa (Bearer Token)
+                .components(new Components()
+                        .addSecuritySchemes("bearer-key", new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")))
+                
+                // 2. Adicionamos a necessidade de segurança em todos os endpoints
+                .addSecurityItem(new SecurityRequirement().addList("bearer-key"));
     }
 }
